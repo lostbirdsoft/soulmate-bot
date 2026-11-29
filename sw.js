@@ -2,7 +2,7 @@
 // Файлы приложения открываются сразу из кэша, а свежая версия подтягивается в фоне: обновление кода приходит со следующего запуска.
 // Сбросить кэш у всех: увеличь VERSION. Выключить совсем: "pwa": false в config.js (воркер снимется, кэш очистится).
 // Запросы к серверу бота (API, фото) идут на другой адрес и воркером не перехватываются.
-const VERSION = 1;
+const VERSION = 3;
 const CACHE = "soulmate-v" + VERSION;
 const FILES = ["./", "index.html", "style.css", "app.js", "config.js", "manifest.json", "icons/icon-192.png", "icons/icon-512.png", "icons/icon.svg"];
 
