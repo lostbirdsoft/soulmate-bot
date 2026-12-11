@@ -18,7 +18,7 @@ window.UI_ICONS = {
   // pop: "icons-ui/pop.gif",         // большое сердце по двойному касанию
   msg: "icons-ui/msg.png",         // кнопка сообщения
   report: "icons-ui/report.png",   // кнопка жалобы
-  profile: "icons-ui/profile.png", // кнопка «Моя анкета» вверху
+  profile: { src: "icons-ui/profile.png", scale: 1.2 }, // кнопка «Моя анкета» вверху
   // premium: "icons-ui/premium.gif", // значок премиума рядом с именем
   // prev: "icons-ui/prev.png",       // стрелка к предыдущему фото
   // next: "icons-ui/next.png",       // стрелка к следующему фото
