@@ -45,7 +45,16 @@
   }
   function picture(n) {
     var s = n.querySelector("svg"), i = n.querySelector("img");
-    if (i) return i.src.indexOf("data:") === 0 ? i.src : "🖼";
+    if (i) { // свои иконки (icons-ui/*.png): передаём саму картинку, чужой адрес админке загружать нельзя
+      if (i.src.indexOf("data:") === 0 || i.src.indexOf(ADMIN + "/") === 0) return i.src;
+      if (!i.complete || !i.naturalWidth) return "…";
+      try {
+        var cv = document.createElement("canvas"), k = 64 / Math.max(i.naturalWidth, i.naturalHeight);
+        cv.width = Math.round(i.naturalWidth * k); cv.height = Math.round(i.naturalHeight * k);
+        cv.getContext("2d").drawImage(i, 0, 0, cv.width, cv.height);
+        return cv.toDataURL("image/png");
+      } catch (e) { return "🖼"; }
+    }
     if (s) { var c = s.cloneNode(true); c.setAttribute("xmlns", "http://www.w3.org/2000/svg"); c.style.color = "#fff"; return "data:image/svg+xml," + encodeURIComponent(c.outerHTML); }
     return n.textContent.trim().slice(0, 4) || "·";
   }
@@ -73,7 +82,7 @@
     buttons().forEach(function (n) { if (key(n) === d.key) { delete n.dataset.ic; paint(n); } });
   });
   function start() {
-    var app = document.createElement("script"); app.src = "app.js?v=106"; document.body.appendChild(app);
+    var app = document.createElement("script"); app.src = "app.js?v=107"; document.body.appendChild(app);
     new MutationObserver(paintAll).observe(document.body, { childList: true, subtree: true });
     setInterval(report, 600);
   }
