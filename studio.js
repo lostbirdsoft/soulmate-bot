@@ -1,22 +1,24 @@
-// Студия: настоящий мини-апп с демо-данными (сервер не трогаем) + замена иконок перетаскиванием. Всё только в этом окне.
+// Интерфейс: настоящий мини-апп с настоящими анкетами (изменения не сохраняются) + замена иконок перетаскиванием. Всё только в этом окне.
 (function () {
   var noop = function () {};
-  window.Telegram = { WebApp: { initData: "demo", initDataUnsafe: { user: { language_code: "ru" } }, platform: "studio", version: "8.0", colorScheme: "dark",
+  window.Telegram = { WebApp: { initData: "demo", initDataUnsafe: { user: { language_code: "ru" } }, platform: "android", version: "8.0", colorScheme: "dark",
     ready: noop, expand: noop, disableVerticalSwipes: noop, setHeaderColor: noop, setBackgroundColor: noop, onEvent: noop, offEvent: noop, openLink: noop, openTelegramLink: noop, openInvoice: noop,
     isVersionAtLeast: function () { return false; }, showConfirm: function (m, cb) { if (cb) cb(true); },
     BackButton: { show: noop, hide: noop, onClick: noop, offClick: noop }, HapticFeedback: { impactOccurred: noop, notificationOccurred: noop, selectionChanged: noop } } };
-  function pic(a, b, ch) { return "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="800" height="1000"><defs><linearGradient id="g" x2="1" y2="1"><stop stop-color="' + a + '"/><stop offset="1" stop-color="' + b + '"/></linearGradient></defs><rect width="800" height="1000" fill="url(#g)"/><text x="400" y="540" font-size="240" text-anchor="middle">' + ch + '</text></svg>'); }
-  var media = function () { return [{ url: pic("#7b2ff7", "#f107a3", "🌸"), t: "p" }, { url: pic("#0f2027", "#2c7744", "🌿"), t: "p" }]; };
-  var people = ["Анна", "Марія", "Sofia"].map(function (n, i) { return { id: i + 1, name: n, age: 22 + i * 3, city: "Київ", about: "Люблю кофе, море и долгие прогулки.", interests: [{ e: "🎵", t: "Музыка", shared: true }, { e: "✈️", t: "Путешествия" }], media: media() }; });
-  var profile = { name: "Демо", age: 27, gender: "m", looking: "f", city: "Одеса", cities: [], about: "Это демо-анкета в студии.", showInterests: true, interests: ["a", "b"], presets: [{ id: "a", e: "🎵", t: "Музыка" }, { id: "b", e: "☕", t: "Кофе" }], limits: { name: 30, about: 300, interests: 5, media: 6, photos: 3, videos: 1, upload: false }, media: media() };
-  var me = { id: 1, lang: "ru", name: "Демо", edit: true, tester: true, stats: { got: 12, seen: 48, matches: 3 }, legend: 7, premium: true, likes: { on: true, locked: false }, likes_in: 2 };
-  var real = window.fetch.bind(window), API = String((window.SM_CONFIG || {}).api || "");
+  // Настоящие данные: запросы чтения идут через админ-панель, любые изменения только имитируются
+  var real = window.fetch.bind(window), API = String((window.SM_CONFIG || {}).api || ""), ADMIN = "", waiting = {}, seq = 0;
+  try { ADMIN = new URL(API).origin; } catch (e) { /* адрес не задан */ }
+  var reply = function (body, status) { return new Response(JSON.stringify(body), { status: status, headers: { "Content-Type": "application/json" } }); };
+  addEventListener("message", function (e) {
+    var d = e.data;
+    if (e.source !== window.parent || e.origin !== ADMIN || !d || d.t !== "sm-studio-res" || !waiting[d.n]) return;
+    waiting[d.n](reply(d.body, d.status)); delete waiting[d.n];
+  });
   window.fetch = function (url, o) {
     var u = String(url);
     if (!API || u.indexOf(API) !== 0) return real(url, o);
-    var p = u.slice(API.length).split("?")[0];
-    var body = p === "/api/me" ? me : p === "/api/profile" ? profile : p === "/api/feed" ? { profiles: u.indexOf("seen=&") > 0 || /seen=$/.test(u) ? people : [] } : { ok: true };
-    return Promise.resolve(new Response(JSON.stringify(body), { status: 200, headers: { "Content-Type": "application/json" } }));
+    if (o && o.method && o.method !== "GET") return Promise.resolve(reply({ ok: true }, 200));
+    return new Promise(function (done) { var n = ++seq; waiting[n] = done; window.parent.postMessage({ t: "sm-studio-get", n: n, path: u.slice(API.replace(/\/$/, "").length) }, ADMIN); });
   };
 
   // ---- замена иконок ----
@@ -50,18 +52,18 @@
       if (drag) b.ondragstart = function (e) { e.dataTransfer.setData("text/plain", txt); };
       b.onclick = fn; bar.appendChild(b); return b;
     }
-    var list = [], open = true;
+    var list = [], open = false;
     chip("☰", function () { open = !open; list.forEach(function (b) { b.style.display = open ? "" : "none"; }); });
     // на телефоне: нажать иконку в палитре, потом кнопку в интерфейсе
     ["❤️", "💖", "👍", "🔥", "⭐", "✕", "👎", "💌", "✈️", "🚀", "💬", "👤", "⚙️", "✏️", "💎", "🚩"].forEach(function (i) { list.push(chip(i, function () { held = held === i ? null : i; }, true)); });
     list.push(chip("↺", function () { location.reload(); }));
+    list.forEach(function (b) { b.style.display = "none"; });
     document.body.appendChild(bar);
     new MutationObserver(paintAll).observe(document.body, { childList: true, subtree: true });
   }
   // Студия запускается только внутри админ-панели (она на домене Worker-а и открывается после входа по паролю)
   addEventListener("DOMContentLoaded", function () {
-    var admin = "", started = false;
-    try { admin = new URL((window.SM_CONFIG || {}).api).origin; } catch (e) { /* адрес не задан */ }
+    var admin = ADMIN, started = false;
     if (window.parent === window || !admin) { document.body.textContent = "Студия открывается только из админ-панели."; return; }
     addEventListener("message", function (e) {
       if (started || e.source !== window.parent || e.origin !== admin || e.data !== "sm-studio-ok") return;
