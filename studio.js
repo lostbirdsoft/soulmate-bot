@@ -24,7 +24,7 @@
   // ---- иконки: сообщаем панели админки, что на экране, и применяем замены ----
   var map = {}, orig = new WeakMap(), sent = "";
   var NAMES = { likesBtn: "Кто меня лайкнул", meBtn: "Моя анкета", navUp: "Предыдущая анкета", navDown: "Следующая анкета", premBtn: "Премиум", "ed-close": "Закрыть редактирование", star: "Сделать фото главным", x: "Удалить фото", "lab-edit": "Редактировать анкету", "lab-x": "Закрыть карточку", like: "Лайк", skip: "Пропустить", dislike: "Пропустить", report: "Пожаловаться", msg: "Написать сообщение", snd: "Звук", pinl: "Получить премиум" };
-  function cls(n) { return n.id || String(n.className).split(" ")[0]; }
+  function cls(n) { return n.id || String(n.className).split(" ").filter(function (c) { return c && c !== "on" && c !== "ava"; }).join("."); }
   function key(n) { return cls(n) + "|" + (n.getAttribute("aria-label") || ""); }
   function paint(n) {
     var v = map[key(n)];
@@ -58,10 +58,10 @@
   function report() {
     var list = [], used = {};
     buttons().forEach(function (n) {
-      var k = key(n), known = NAMES[cls(n)];
+      var k = key(n), known = NAMES[n.id] || n.getAttribute("aria-label") || NAMES[cls(n).split(".").pop()];
       if (used[k] || !seen(n) || !(known || n.dataset.ic || n.querySelector("svg,img") || n.textContent.trim().length <= 3)) return;
       used[k] = true;
-      list.push({ key: k, label: known || n.getAttribute("aria-label") || n.title || cls(n), icon: picture(n) });
+      list.push({ key: k, label: known || n.title || cls(n), icon: picture(n) });
     });
     var m = { t: "sm-studio-icons", screen: where(), items: list, has: Object.keys(map) }, j = JSON.stringify(m);
     if (j !== sent) { sent = j; window.parent.postMessage(m, ADMIN); }
@@ -73,7 +73,7 @@
     buttons().forEach(function (n) { if (key(n) === d.key) { delete n.dataset.ic; paint(n); } });
   });
   function start() {
-    var app = document.createElement("script"); app.src = "app.js"; document.body.appendChild(app);
+    var app = document.createElement("script"); app.src = "app.js?v=106"; document.body.appendChild(app);
     new MutationObserver(paintAll).observe(document.body, { childList: true, subtree: true });
     setInterval(report, 600);
   }
